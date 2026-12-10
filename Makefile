@@ -183,11 +183,11 @@ $(BIN_DIR)/manager: $(MANAGER_BIN_INPUTS)
 	go build -o $(BIN_DIR)/manager main.go
 
 .PHONY: build-for-docker
-build-for-docker: $(BIN_DIR)/manager-linux-amd64 ## Build manager binary for docker image building.
-$(BIN_DIR)/manager-linux-amd64: $(MANAGER_BIN_INPUTS)
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+build-for-docker: $(BIN_DIR)/manager-linux-amd64 $(BIN_DIR)/manager-linux-arm64 ## Build manager binaries (amd64 and arm64) for docker image building.
+$(BIN_DIR)/manager-linux-%: $(MANAGER_BIN_INPUTS)
+	CGO_ENABLED=0 GOOS=linux GOARCH=$* \
     	go build -a -ldflags "${ldflags} -extldflags '-static'" \
-    	-o $(BIN_DIR)/manager-linux-amd64 main.go
+    	-o $@ main.go
 
 .PHONY: run
 run: generate-deepcopy generate-conversion ## Run a controller from your host.
@@ -221,9 +221,8 @@ docker-build: generate-deepcopy generate-conversion build-for-docker .dockerflag
 	@touch .dockerflag.mk
 
 .PHONY: docker-push
-docker-push: .dockerflag.mk ## Push docker image with the manager.
-	docker push ${IMG}
-
+docker-push: generate-deepcopy generate-conversion build-for-docker ## Build and push a multi-arch (amd64, arm64) docker image.
+	docker buildx build --platform linux/amd64,linux/arm64 -t ${IMG} --push .
 ##@ Tilt
 ## --------------------------------------
 ## Tilt Development
