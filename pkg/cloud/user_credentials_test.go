@@ -191,6 +191,21 @@ var _ = ginkgo.Describe("User Credentials", func() {
 
 			gomega.Ω(client.ResolveAccount(&dummies.Account)).ShouldNot(gomega.Succeed())
 		})
+
+		ginkgo.It("ignores the listDomains unavailable error for non-admin users", func() {
+			dsp := &csapi.ListDomainsParams{}
+			asp := &csapi.ListAccountsParams{}
+			ds.EXPECT().NewListDomainsParams().Return(dsp)
+			ds.EXPECT().ListDomains(dsp).Return(nil, errors.New(
+				"The API [listDomains] does not exist or is not available for the account Acct[1234-user]"))
+			as.EXPECT().NewListAccountsParams().Return(asp)
+			as.EXPECT().ListAccounts(asp).Return(&csapi.ListAccountsResponse{Count: 1, Accounts: []*csapi.Account{{
+				Id:   dummies.AccountID,
+				Name: dummies.AccountName,
+			}}}, nil)
+
+			gomega.Ω(client.ResolveAccount(&dummies.Account)).Should(gomega.Succeed())
+		})
 	})
 
 	ginkgo.Context("Get User from CloudStack", func() {
