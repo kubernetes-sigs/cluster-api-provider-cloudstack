@@ -33,8 +33,8 @@
 
 5. Set the IMG environment variable so that the Makefile knows where to push docker image (if building your own)
    1. `export IMG=localhost:5000/cluster-api-provider-capc`
-   2. `make docker-build`
-   3. `make docker-push`
+   2. `make docker-build` (builds an image for your host architecture only)
+   3. `make docker-push` (builds and pushes a multi-arch amd64/arm64 image, needs `docker buildx`)
 
 6. Set the source image location so that the CAPC deployment manifest files have the right image path in them in `config/default/manager_image_patch.yaml`
 
